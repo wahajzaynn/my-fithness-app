@@ -8,12 +8,18 @@ No backend, no build step — it's one `index.html` file. Data is saved in your 
 
 - Hero gauge showing grams **remaining** out of your daily target
 - 5 editable meal slots — add food name + grams of protein manually
+- **Quantity multiplier** — set qty (e.g. 3 eggs) and the grams multiply automatically
+- **Click any logged food to edit** its name or grams inline
 - Remove any food entry with one tap
 - Auto-resets each new calendar day (yesterday's log stays saved under its own date key)
 - Adjustable daily target (defaults to 120g)
 - "Clear today" button to wipe the current day's log
-- **Calendar view** — switch tabs to see a month grid color-coded by how close each day came to target (sage = hit target, tan = close, plain = under, red = over). Tap any day to see that day's full slot-by-slot breakdown.
-- **Built-in food lookup** — type a common food name (egg, chicken breast, Greek yogurt, etc.) and its typical protein grams auto-fills. You can still overwrite the number for your actual portion. Covers ~30 everyday foods; not exhaustive.
+- **Calendar view** — switch tabs to see a month grid color-coded by how close each day came to target (sage = hit target, tan = close, plain = under, red = over). Tap any day to see — and edit — that day's food, slot by slot. Useful for catching up on a day you forgot to log.
+- **Streak counter** — tracks consecutive days you hit your target
+- **7-day average** — your average daily protein over the last week (only counts days you actually logged)
+- **Yesterday note** — a quick callout on whether you hit or missed your target the day before
+- **Built-in food lookup** — type a common food name (egg, chicken breast, Greek yogurt, shawarma, hummus, labneh, etc.) and its typical protein grams auto-fills. Covers ~80 foods including Middle Eastern / Emirati staples. You can still overwrite the number for your actual portion.
+- **Export your data** — download everything you've logged as JSON or CSV, anytime, from the Today tab
 
 ## Run it locally
 

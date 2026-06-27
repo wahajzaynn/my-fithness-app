@@ -486,6 +486,17 @@
   }
   .dd-food .n{ color: var(--ink); }
   .dd-food .g{ color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .dd-food .dd-remove{
+    background:none;
+    border:none;
+    color: var(--ink-soft);
+    cursor:pointer;
+    font-size: 14px;
+    padding: 0 0 0 8px;
+    line-height: 1;
+  }
+  .dd-food .dd-remove:hover{ color: var(--over); }
+  .dd-add-row{ margin-top: 6px; margin-bottom: 4px; }
   .dd-empty{
     font-size: 12px;
     color: var(--ink-soft);
@@ -493,6 +504,129 @@
     text-align:center;
     padding: 10px 0;
   }
+
+  /* ---------- Stats strip ---------- */
+  .stats-strip{
+    display:flex;
+    gap: 10px;
+    margin: 14px 0 0;
+  }
+  .stat-box{
+    flex: 1;
+    background: white;
+    border: 1px solid var(--clay-line);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-num{
+    display:block;
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .stat-lbl{
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Yesterday note ---------- */
+  .yesterday-note{
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--clay-line);
+    background: var(--clay);
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .yesterday-note.good{
+    background: #EEF3EA;
+    border-color: var(--sage);
+  }
+
+  /* ---------- Export ---------- */
+  .export-row{
+    display:flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .export-btn{
+    flex: 1;
+    background: none;
+    border: 1px solid var(--clay-line);
+    color: var(--ink-soft);
+    border-radius: var(--radius);
+    padding: 8px 0;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .export-btn:hover{ border-color: var(--ink); color: var(--ink); }
+
+  /* ---------- Quantity multiplier ---------- */
+  .add-row.with-qty input[name="fqty"]{
+    flex: 0.6;
+    min-width: 0;
+  }
+  .add-row.with-qty input[name="fname"]{ flex: 1.4; }
+  .add-row.with-qty input[name="fgrams"]{ flex: 0.9; }
+
+  /* ---------- Inline edit ---------- */
+  .food-line.editing{
+    background: var(--paper);
+    border-radius: var(--radius);
+  }
+  .food-edit-row{
+    display:flex;
+    gap: 6px;
+    align-items:center;
+    width: 100%;
+    padding: 4px 0;
+  }
+  .food-edit-row input[name="ename"]{
+    flex: 1.6;
+    min-width: 0;
+    border: 1px solid var(--clay-line);
+    border-radius: var(--radius);
+    padding: 6px 8px;
+    font-size: 12px;
+    background: white;
+    font-family: inherit;
+  }
+  .food-edit-row input[name="egrams"]{
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--clay-line);
+    border-radius: var(--radius);
+    padding: 6px 8px;
+    font-size: 12px;
+    background: white;
+    font-family: inherit;
+  }
+  .food-edit-row button{
+    border: none;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: var(--radius);
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .food-edit-row button.cancel{
+    background: none;
+    color: var(--ink-soft);
+    border: 1px solid var(--clay-line);
+  }
+  .fname-clickable{ cursor: pointer; }
+  .fname-clickable:hover{ text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -546,6 +680,19 @@
     </div>
   </div>
 
+  <div class="stats-strip">
+    <div class="stat-box">
+      <span class="stat-num" id="streakNum">0</span>
+      <span class="stat-lbl" id="streakLbl">day streak</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" id="weekAvgNum">0g</span>
+      <span class="stat-lbl">7-day average</span>
+    </div>
+  </div>
+
+  <div id="yesterdayNote" class="yesterday-note" style="display:none;"></div>
+
   <div class="slots-heading">Today's slots</div>
   <div id="slotsContainer"></div>
 
@@ -558,6 +705,11 @@
       <input type="number" id="targetInput" min="1" step="1">
       <span>g</span>
     </div>
+  </div>
+
+  <div class="export-row">
+    <button class="export-btn" id="exportJsonBtn">Export JSON</button>
+    <button class="export-btn" id="exportCsvBtn">Export CSV</button>
   </div>
 
   </div>
@@ -624,6 +776,59 @@
     { name: "Edamame",                  grams: 9,    serving: "1/2 cup" },
     { name: "Turkey breast",            grams: 26,   serving: "100g" },
     { name: "Pork chop",                grams: 27,   serving: "100g" },
+
+    /* Middle Eastern / Emirati staples */
+    { name: "Shawarma chicken",         grams: 25,   serving: "1 wrap" },
+    { name: "Shawarma beef",            grams: 24,   serving: "1 wrap" },
+    { name: "Labneh",                   grams: 5,    serving: "2 tbsp" },
+    { name: "Halloumi",                 grams: 7,    serving: "1 slice, 30g" },
+    { name: "Foul medames",             grams: 8,    serving: "1 cup" },
+    { name: "Falafel",                  grams: 7,    serving: "4 pieces" },
+    { name: "Kebab",                    grams: 24,   serving: "1 skewer, ~100g" },
+    { name: "Kofta",                    grams: 20,   serving: "2 pieces, ~100g" },
+    { name: "Mahshi",                   grams: 6,    serving: "2 pieces" },
+    { name: "Mutton biryani",           grams: 22,   serving: "1 plate" },
+    { name: "Chicken biryani",          grams: 24,   serving: "1 plate" },
+    { name: "Machboos",                 grams: 26,   serving: "1 plate" },
+    { name: "Manakish (cheese)",        grams: 12,   serving: "1 piece" },
+    { name: "Manakish (zaatar)",        grams: 4,    serving: "1 piece" },
+    { name: "Fattoush",                 grams: 4,    serving: "1 bowl" },
+    { name: "Tabbouleh",                grams: 3,    serving: "1 bowl" },
+    { name: "Khubz (Arabic bread)",     grams: 4,    serving: "1 piece" },
+    { name: "Karak chai",               grams: 2,    serving: "1 cup" },
+    { name: "Dates",                    grams: 1,    serving: "3 dates" },
+    { name: "Camel milk",               grams: 3,    serving: "1 cup, 240ml" },
+
+    /* More everyday foods */
+    { name: "Paneer",                   grams: 14,   serving: "100g" },
+    { name: "Dal (lentil curry)",       grams: 9,    serving: "1 cup" },
+    { name: "Pasta",                    grams: 8,    serving: "1 cup cooked" },
+    { name: "Whole wheat bread",        grams: 4,    serving: "1 slice" },
+    { name: "Pita bread",               grams: 5,    serving: "1 piece" },
+    { name: "Mozzarella",               grams: 7,    serving: "1 slice, 28g" },
+    { name: "Feta cheese",              grams: 4,    serving: "28g" },
+    { name: "Walnuts",                  grams: 4,    serving: "28g (~14 halves)" },
+    { name: "Cashews",                  grams: 5,    serving: "28g (~18 cashews)" },
+    { name: "Pistachios",               grams: 6,    serving: "28g (~49 kernels)" },
+    { name: "Chia seeds",               grams: 5,    serving: "2 tbsp" },
+    { name: "Pumpkin seeds",            grams: 5,    serving: "2 tbsp" },
+    { name: "Avocado",                  grams: 2,    serving: "1/2 avocado" },
+    { name: "Banana",                   grams: 1,    serving: "1 medium" },
+    { name: "Apple",                    grams: 0.5,  serving: "1 medium" },
+    { name: "Sweet potato",             grams: 2,    serving: "1 medium" },
+    { name: "Broccoli",                 grams: 3,    serving: "1 cup cooked" },
+    { name: "Spinach",                  grams: 3,    serving: "1 cup cooked" },
+    { name: "Protein bar",              grams: 20,   serving: "1 bar" },
+    { name: "Boiled egg",               grams: 6,    serving: "1 large egg" },
+    { name: "Omelette",                 grams: 12,   serving: "2 eggs" },
+    { name: "Bacon",                    grams: 6,    serving: "2 strips" },
+    { name: "Sausage",                  grams: 12,   serving: "2 links" },
+    { name: "Crab",                     grams: 20,   serving: "100g" },
+    { name: "Mussels",                  grams: 18,   serving: "100g" },
+    { name: "Duck breast",              grams: 27,   serving: "100g" },
+    { name: "Soy milk",                 grams: 7,    serving: "1 cup, 240ml" },
+    { name: "Tempeh",                   grams: 19,   serving: "100g" },
+    { name: "Seitan",                   grams: 25,   serving: "100g" },
   ];
 
   function lookupFood(query){
@@ -634,6 +839,11 @@
     if(match) return match;
     // then "starts with" for partial typing
     match = FOOD_DB.find(f => f.name.toLowerCase().startsWith(q));
+    if(match) return match;
+    // then substring match anywhere in the name (only once query is a few chars, to avoid noisy matches)
+    if(q.length >= 3){
+      match = FOOD_DB.find(f => f.name.toLowerCase().includes(q));
+    }
     return match || null;
   }
 
@@ -710,6 +920,85 @@
     else if(eaten >= TARGET * 0.85) fill.classList.add("warn");
 
     renderSlots();
+    renderStatsStrip();
+    renderYesterdayNote();
+  }
+
+  /* ---------- Streak + weekly average ---------- */
+  function computeStreak(){
+    const allDays = getAllLoggedDays();
+    let streak = 0;
+    let cursor = new Date();
+    // if today doesn't hit target yet, start counting from yesterday instead,
+    // so an in-progress day doesn't break a real streak.
+    const todayData = allDays[todayKey()];
+    const todayHit = dayTotal(todayData) >= TARGET;
+    if(!todayHit){
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    while(true){
+      const k = dayKeyFromDate(cursor);
+      const data = allDays[k];
+      if(data && dayTotal(data) >= TARGET){
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  function computeWeekAverage(){
+    const allDays = getAllLoggedDays();
+    let sum = 0;
+    let count = 0;
+    const cursor = new Date();
+    for(let i=0;i<7;i++){
+      const k = dayKeyFromDate(cursor);
+      const data = allDays[k];
+      if(data){
+        const t = dayTotal(data);
+        if(t > 0){ sum += t; count++; }
+      }
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    if(count === 0) return 0;
+    return Math.round(sum / count);
+  }
+
+  function renderStatsStrip(){
+    const streak = computeStreak();
+    const avg = computeWeekAverage();
+    document.getElementById("streakNum").textContent = streak;
+    document.getElementById("streakLbl").textContent = streak === 1 ? "day streak" : "day streak";
+    document.getElementById("weekAvgNum").textContent = avg + "g";
+  }
+
+  function renderYesterdayNote(){
+    const note = document.getElementById("yesterdayNote");
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    const yKey = dayKeyFromDate(y);
+    const allDays = getAllLoggedDays();
+    const yData = allDays[yKey];
+    const yTotal = dayTotal(yData);
+
+    if(!yData || yTotal === 0){
+      note.style.display = "none";
+      return;
+    }
+
+    note.style.display = "";
+    note.classList.remove("good");
+
+    if(yTotal >= TARGET){
+      note.classList.add("good");
+      note.textContent = `Yesterday: ${yTotal}g — target hit. Nice.`;
+    } else {
+      const short = TARGET - yTotal;
+      note.textContent = `Yesterday: ${yTotal}g, ${short}g short of target. You can still edit it in Calendar if you forgot to log something.`;
+    }
   }
 
   function renderSlots(){
@@ -736,8 +1025,10 @@
         slot.foods.forEach((food, fIdx) => {
           const line = document.createElement("div");
           line.className = "food-line";
+          line.dataset.slot = idx;
+          line.dataset.food = fIdx;
           line.innerHTML = `
-            <span class="fname">${escapeHtml(food.name)}</span>
+            <span class="fname fname-clickable" data-slot="${idx}" data-food="${fIdx}" title="Click to edit">${escapeHtml(food.name)}</span>
             <span class="fgrams">${food.grams}g</span>
             <button aria-label="Remove ${escapeHtml(food.name)}" data-slot="${idx}" data-food="${fIdx}">&times;</button>
           `;
@@ -746,9 +1037,10 @@
       }
 
       const addRow = document.createElement("div");
-      addRow.className = "add-row";
+      addRow.className = "add-row with-qty";
       addRow.innerHTML = `
         <input type="text" name="fname" placeholder="Food name" maxlength="40" list="foodSuggestions" autocomplete="off">
+        <input type="number" name="fqty" placeholder="qty" min="0.25" step="0.25" value="1">
         <input type="number" name="fgrams" placeholder="g protein" min="0" step="0.1">
         <button type="button" data-slot="${idx}">Add</button>
       `;
@@ -757,6 +1049,10 @@
       container.appendChild(div);
     });
 
+    wireSlotEvents(container);
+  }
+
+  function wireSlotEvents(container){
     container.querySelectorAll(".food-line button").forEach(btn => {
       btn.addEventListener("click", () => {
         const s = parseInt(btn.dataset.slot,10);
@@ -766,44 +1062,53 @@
       });
     });
 
+    // click food name to edit inline
+    container.querySelectorAll(".fname-clickable").forEach(span => {
+      span.addEventListener("click", () => {
+        const s = parseInt(span.dataset.slot,10);
+        const f = parseInt(span.dataset.food,10);
+        startInlineEdit(span.closest(".food-line"), s, f, () => persistAndRender());
+      });
+    });
+
     container.querySelectorAll(".add-row button").forEach(btn => {
       btn.addEventListener("click", () => {
         const row = btn.closest(".add-row");
         const nameInput = row.querySelector('input[name="fname"]');
         const gramsInput = row.querySelector('input[name="fgrams"]');
+        const qtyInput = row.querySelector('input[name="fqty"]');
         const name = nameInput.value.trim();
-        const grams = parseFloat(gramsInput.value);
+        const baseGrams = parseFloat(gramsInput.value);
+        const qty = qtyInput ? (parseFloat(qtyInput.value) || 1) : 1;
 
-        if(!name || isNaN(grams) || grams < 0) return;
+        if(!name || isNaN(baseGrams) || baseGrams < 0) return;
+
+        const totalGrams = Math.round(baseGrams * qty * 10) / 10;
+        const finalName = (qtyInput && qty !== 1) ? `${name} ×${qty}` : name;
 
         const s = parseInt(btn.dataset.slot,10);
-        STATE.slots[s].foods.push({ name, grams });
+        STATE.slots[s].foods.push({ name: finalName, grams: totalGrams });
         nameInput.value = "";
         gramsInput.value = "";
+        if(qtyInput) qtyInput.value = "1";
         persistAndRender();
       });
     });
 
     container.querySelectorAll('.add-row input[name="fname"]').forEach(inp => {
       inp.addEventListener("input", () => {
-        const match = lookupFood(inp.value);
-        const gramsInput = inp.closest(".add-row").querySelector('input[name="fgrams"]');
-        if(match){
-          gramsInput.value = match.grams;
-          gramsInput.dataset.autofilled = "1";
-          gramsInput.placeholder = match.serving;
-        } else if(gramsInput.dataset.autofilled === "1"){
-          // food name no longer matches anything; clear the auto-filled value
-          gramsInput.value = "";
-          gramsInput.dataset.autofilled = "";
-          gramsInput.placeholder = "g protein";
-        }
+        applyFoodAutofill(inp);
+      });
+    });
+
+    container.querySelectorAll('.add-row input[name="fqty"]').forEach(inp => {
+      inp.addEventListener("input", () => {
+        // re-trigger autofill recompute isn't needed; qty is multiplied at add-time
       });
     });
 
     container.querySelectorAll('.add-row input[name="fgrams"]').forEach(inp => {
       inp.addEventListener("input", () => {
-        // user is typing their own number, stop tracking it as auto-filled
         inp.dataset.autofilled = "";
       });
       inp.addEventListener("keydown", (e) => {
@@ -812,6 +1117,53 @@
           inp.closest(".add-row").querySelector("button").click();
         }
       });
+    });
+  }
+
+  function applyFoodAutofill(inp){
+    const match = lookupFood(inp.value);
+    const row = inp.closest(".add-row") || inp.closest(".dd-add-row");
+    const gramsInput = row.querySelector('input[name="fgrams"]');
+    if(match){
+      gramsInput.value = match.grams;
+      gramsInput.dataset.autofilled = "1";
+      gramsInput.placeholder = match.serving;
+    } else if(gramsInput.dataset.autofilled === "1"){
+      gramsInput.value = "";
+      gramsInput.dataset.autofilled = "";
+      gramsInput.placeholder = "g protein";
+    }
+  }
+
+  // Generic inline-edit for a food-line: replaces it with name+grams inputs and Save/Cancel.
+  function startInlineEdit(lineEl, slotIdx, foodIdx, onSave){
+    const dataSource = lineEl.closest("#slotsContainer") ? STATE : null;
+    let food;
+    if(dataSource){
+      food = STATE.slots[slotIdx].foods[foodIdx];
+    } else {
+      return; // calendar day-detail uses its own edit wiring
+    }
+
+    lineEl.classList.add("editing");
+    lineEl.innerHTML = `
+      <div class="food-edit-row">
+        <input type="text" name="ename" value="${escapeHtml(food.name)}" maxlength="40">
+        <input type="number" name="egrams" value="${food.grams}" min="0" step="0.1">
+        <button type="button" class="save">Save</button>
+        <button type="button" class="cancel">Cancel</button>
+      </div>
+    `;
+
+    lineEl.querySelector(".save").addEventListener("click", () => {
+      const newName = lineEl.querySelector('input[name="ename"]').value.trim();
+      const newGrams = parseFloat(lineEl.querySelector('input[name="egrams"]').value);
+      if(!newName || isNaN(newGrams) || newGrams < 0) return;
+      STATE.slots[slotIdx].foods[foodIdx] = { name: newName, grams: newGrams };
+      onSave();
+    });
+    lineEl.querySelector(".cancel").addEventListener("click", () => {
+      renderSlots();
     });
   }
 
@@ -840,6 +1192,50 @@
       saveTarget(TARGET);
       render();
     }
+  });
+
+  /* ---------- Export ---------- */
+  function collectAllDaysSorted(){
+    // note: defined ahead of getAllLoggedDays in source order doesn't matter (hoisted),
+    // but we call it here at click-time so it's always current.
+    const allDays = getAllLoggedDays();
+    return Object.keys(allDays).sort().map(k => ({ date: k, data: allDays[k] }));
+  }
+
+  function downloadFile(filename, content, mime){
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    const days = collectAllDaysSorted();
+    const payload = { target: TARGET, exportedAt: new Date().toISOString(), days };
+    downloadFile("protein-ledger-export.json", JSON.stringify(payload, null, 2), "application/json");
+  });
+
+  document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    const days = collectAllDaysSorted();
+    const rows = [["Date","Slot","Food","Grams"]];
+    days.forEach(({date, data}) => {
+      data.slots.forEach(slot => {
+        if(slot.foods.length === 0) return;
+        slot.foods.forEach(food => {
+          rows.push([date, slot.name, food.name, food.grams]);
+        });
+      });
+    });
+    const csv = rows.map(r => r.map(cell => {
+      const s = String(cell);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
+    }).join(",")).join("\n");
+    downloadFile("protein-ledger-export.csv", csv, "text/csv");
   });
 
   /* ================= Calendar view ================= */
@@ -937,7 +1333,6 @@
       el.addEventListener("click", () => {
         selectedDayKey = k;
         renderCalendar();
-        renderDayDetail(k, allDays[k]);
       });
       grid.appendChild(el);
     }
@@ -946,35 +1341,167 @@
     if(!selectedDayKey){
       selectedDayKey = todayK;
     }
-    renderDayDetail(selectedDayKey, allDays[selectedDayKey]);
+    renderDayDetail(selectedDayKey);
   }
 
-  function renderDayDetail(dayKeyStr, data){
+  function getOrCreateDayData(dayKeyStr){
+    const k = STORAGE_PREFIX + dayKeyStr;
+    let raw = localStorage.getItem(k);
+    if(raw){
+      try{ return JSON.parse(raw); }catch(e){ /* fall through */ }
+    }
+    return { slots: SLOT_NAMES.map(name => ({ name, foods: [] })) };
+  }
+
+  function saveDayData(dayKeyStr, data){
+    localStorage.setItem(STORAGE_PREFIX + dayKeyStr, JSON.stringify(data));
+  }
+
+  function renderDayDetail(dayKeyStr){
     const panel = document.getElementById("dayDetail");
+    const data = getOrCreateDayData(dayKeyStr);
     const d = parseDayKey(dayKeyStr);
     const label = d.toLocaleDateString(undefined, { weekday:'long', month:'short', day:'numeric', year:'numeric' });
     const total = dayTotal(data);
+    const isToday = dayKeyStr === todayKey();
 
     let html = `<div class="dd-head">
-      <span class="dd-date">${label}</span>
+      <span class="dd-date">${label}${isToday ? " (today)" : ""}</span>
       <span class="dd-totals">${total}g / ${TARGET}g</span>
     </div>`;
 
-    if(!data || !data.slots || total === 0){
-      html += `<div class="dd-empty">No food logged this day.</div>`;
-    } else {
-      data.slots.forEach(slot => {
-        if(slot.foods.length === 0) return;
-        html += `<div class="dd-slot">
-          <div class="dd-slot-name">${escapeHtml(slot.name)}</div>`;
-        slot.foods.forEach(food => {
-          html += `<div class="dd-food"><span class="n">${escapeHtml(food.name)}</span><span class="g">${food.grams}g</span></div>`;
+    data.slots.forEach((slot, idx) => {
+      html += `<div class="dd-slot">
+        <div class="dd-slot-name">${escapeHtml(slot.name)}</div>`;
+
+      if(slot.foods.length === 0){
+        html += `<div class="dd-empty" style="text-align:left;padding:2px 0 6px;">No food logged.</div>`;
+      } else {
+        slot.foods.forEach((food, fIdx) => {
+          html += `<div class="dd-food" data-slot="${idx}" data-food="${fIdx}">
+            <span class="n fname-clickable" data-slot="${idx}" data-food="${fIdx}" title="Click to edit">${escapeHtml(food.name)}</span>
+            <span class="g">${food.grams}g
+              <button type="button" class="dd-remove" data-slot="${idx}" data-food="${fIdx}" aria-label="Remove ${escapeHtml(food.name)}">&times;</button>
+            </span>
+          </div>`;
         });
-        html += `</div>`;
-      });
-    }
+      }
+
+      html += `<div class="add-row dd-add-row with-qty" data-slot="${idx}">
+        <input type="text" name="fname" placeholder="Food name" maxlength="40" list="foodSuggestions" autocomplete="off">
+        <input type="number" name="fqty" placeholder="qty" min="0.25" step="0.25" value="1">
+        <input type="number" name="fgrams" placeholder="g protein" min="0" step="0.1">
+        <button type="button" class="dd-add-btn" data-slot="${idx}">Add</button>
+      </div></div>`;
+    });
 
     panel.innerHTML = html;
+
+    // wire remove buttons
+    panel.querySelectorAll(".dd-remove").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const s = parseInt(btn.dataset.slot, 10);
+        const f = parseInt(btn.dataset.food, 10);
+        const d2 = getOrCreateDayData(dayKeyStr);
+        d2.slots[s].foods.splice(f, 1);
+        saveDayData(dayKeyStr, d2);
+        if(isToday){ STATE = d2; render(); }
+        renderDayDetail(dayKeyStr);
+        renderCalendarGridOnly();
+      });
+    });
+
+    // click food name to edit inline
+    panel.querySelectorAll(".dd-food .fname-clickable").forEach(span => {
+      span.addEventListener("click", () => {
+        const s = parseInt(span.dataset.slot, 10);
+        const f = parseInt(span.dataset.food, 10);
+        startDayDetailInlineEdit(span.closest(".dd-food"), dayKeyStr, s, f, isToday);
+      });
+    });
+
+    // wire add buttons
+    panel.querySelectorAll(".dd-add-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const row = btn.closest(".dd-add-row");
+        const nameInput = row.querySelector('input[name="fname"]');
+        const gramsInput = row.querySelector('input[name="fgrams"]');
+        const qtyInput = row.querySelector('input[name="fqty"]');
+        const name = nameInput.value.trim();
+        const baseGrams = parseFloat(gramsInput.value);
+        const qty = qtyInput ? (parseFloat(qtyInput.value) || 1) : 1;
+        if(!name || isNaN(baseGrams) || baseGrams < 0) return;
+
+        const totalGrams = Math.round(baseGrams * qty * 10) / 10;
+        const finalName = (qtyInput && qty !== 1) ? `${name} ×${qty}` : name;
+
+        const s = parseInt(btn.dataset.slot, 10);
+        const d2 = getOrCreateDayData(dayKeyStr);
+        d2.slots[s].foods.push({ name: finalName, grams: totalGrams });
+        saveDayData(dayKeyStr, d2);
+        if(isToday){ STATE = d2; render(); }
+        renderDayDetail(dayKeyStr);
+        renderCalendarGridOnly();
+      });
+    });
+
+    // food name autofill, same behavior as Today view
+    panel.querySelectorAll('.dd-add-row input[name="fname"]').forEach(inp => {
+      inp.addEventListener("input", () => applyFoodAutofill(inp));
+    });
+    panel.querySelectorAll('.dd-add-row input[name="fgrams"]').forEach(inp => {
+      inp.addEventListener("input", () => { inp.dataset.autofilled = ""; });
+      inp.addEventListener("keydown", (e) => {
+        if(e.key === "Enter"){
+          e.preventDefault();
+          inp.closest(".dd-add-row").querySelector("button").click();
+        }
+      });
+    });
+  }
+
+  function startDayDetailInlineEdit(lineEl, dayKeyStr, slotIdx, foodIdx, isToday){
+    const d2 = getOrCreateDayData(dayKeyStr);
+    const food = d2.slots[slotIdx].foods[foodIdx];
+
+    lineEl.classList.add("editing");
+    lineEl.innerHTML = `
+      <div class="food-edit-row">
+        <input type="text" name="ename" value="${escapeHtml(food.name)}" maxlength="40">
+        <input type="number" name="egrams" value="${food.grams}" min="0" step="0.1">
+        <button type="button" class="save">Save</button>
+        <button type="button" class="cancel">Cancel</button>
+      </div>
+    `;
+
+    lineEl.querySelector(".save").addEventListener("click", () => {
+      const newName = lineEl.querySelector('input[name="ename"]').value.trim();
+      const newGrams = parseFloat(lineEl.querySelector('input[name="egrams"]').value);
+      if(!newName || isNaN(newGrams) || newGrams < 0) return;
+      const d3 = getOrCreateDayData(dayKeyStr);
+      d3.slots[slotIdx].foods[foodIdx] = { name: newName, grams: newGrams };
+      saveDayData(dayKeyStr, d3);
+      if(isToday){ STATE = d3; render(); }
+      renderDayDetail(dayKeyStr);
+      renderCalendarGridOnly();
+    });
+    lineEl.querySelector(".cancel").addEventListener("click", () => {
+      renderDayDetail(dayKeyStr);
+    });
+  }
+
+  // Re-draws only the grid cells (colors/totals) without rebuilding the detail panel,
+  // used after an edit inside the detail panel so we don't blow away its scroll/focus.
+  function renderCalendarGridOnly(){
+    const cells = document.querySelectorAll("#calGrid .cal-day[data-daykey]");
+    const allDays = getAllLoggedDays();
+    cells.forEach(el => {
+      const k = el.dataset.daykey;
+      const total = dayTotal(allDays[k]);
+      const level = levelForTotal(total);
+      el.classList.remove("has-data","lvl-hit","lvl-close","lvl-low","lvl-over");
+      if(level){ el.classList.add("has-data", level); }
+    });
   }
 
   document.getElementById("calPrevBtn").addEventListener("click", () => {
