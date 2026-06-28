@@ -158,6 +158,21 @@
     font-size: 10px;
   }
 
+  .nutrition-totals{
+    display:flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--clay-line);
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .nutrition-totals strong{
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* ---------- Slots ---------- */
   .slots-heading{
     font-size: 11px;
@@ -195,13 +210,21 @@
   }
 
   .food-line{
-    display:flex;
-    justify-content: space-between;
-    align-items: center;
     font-size: 13px;
     color: var(--ink);
     padding: 7px 0;
     border-top: 1px dashed var(--clay-line);
+  }
+  .fline-main{
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fline-nutrition{
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+    letter-spacing: 0.01em;
   }
   .food-line .fname{ flex:1; padding-right: 8px; }
   .food-line .fgrams{
@@ -479,10 +502,12 @@
     margin-bottom: 3px;
   }
   .dd-food{
-    display:flex;
-    justify-content: space-between;
     font-size: 12px;
     padding: 2px 0;
+  }
+  .dd-food-main{
+    display:flex;
+    justify-content: space-between;
   }
   .dd-food .n{ color: var(--ink); }
   .dd-food .g{ color: var(--ink-soft); font-variant-numeric: tabular-nums; }
@@ -496,6 +521,11 @@
     line-height: 1;
   }
   .dd-food .dd-remove:hover{ color: var(--over); }
+  .dd-food-nutrition{
+    font-size: 10px;
+    color: var(--ink-soft);
+    margin-top: 1px;
+  }
   .dd-add-row{ margin-top: 6px; margin-bottom: 4px; }
   .dd-empty{
     font-size: 12px;
@@ -678,6 +708,12 @@
         <span class="lbl">Target</span>
       </div>
     </div>
+
+    <div class="nutrition-totals" id="nutritionTotals" style="display:none;">
+      <span><strong id="calTotal">0</strong> cal</span>
+      <span><strong id="carbTotal">0g</strong> carb</span>
+      <span><strong id="fatTotal">0g</strong> fat</span>
+    </div>
   </div>
 
   <div class="stats-strip">
@@ -741,94 +777,95 @@
   const SLOT_NAMES = ["Breakfast", "Snack", "Lunch", "Snack", "Dinner"];
   const DEFAULT_TARGET = 120;
 
-  /* ---------- Common food protein lookup (per typical serving) ---------- */
+  /* ---------- Common food nutrition lookup (per typical serving) ---------- */
+  /* cal/carb/fat are approximate, for the same serving size as the protein grams shown */
   const FOOD_DB = [
-    { name: "Egg",                      grams: 6,    serving: "1 large egg" },
-    { name: "Egg white",                grams: 4,    serving: "1 egg white" },
-    { name: "Chicken breast",           grams: 53,   serving: "1 breast, ~200g" },
-    { name: "Chicken thigh",            grams: 26,   serving: "1 thigh, ~100g" },
-    { name: "Grilled chicken",          grams: 31,   serving: "100g" },
-    { name: "Salmon",                   grams: 25,   serving: "100g fillet" },
-    { name: "Tuna",                     grams: 25,   serving: "1 can, ~140g" },
-    { name: "Shrimp",                   grams: 24,   serving: "100g" },
-    { name: "Beef steak",               grams: 31,   serving: "100g" },
-    { name: "Ground beef",              grams: 26,   serving: "100g cooked" },
-    { name: "Lamb chop",                grams: 25,   serving: "100g" },
-    { name: "Greek yogurt",             grams: 17,   serving: "170g cup" },
-    { name: "Yogurt",                   grams: 9,    serving: "170g cup" },
-    { name: "Milk",                     grams: 8,    serving: "1 cup, 240ml" },
-    { name: "Whey protein scoop",       grams: 24,   serving: "1 scoop" },
-    { name: "Protein shake",            grams: 24,   serving: "1 scoop in water/milk" },
-    { name: "Cottage cheese",           grams: 14,   serving: "1/2 cup" },
-    { name: "Cheddar cheese",           grams: 7,    serving: "1 slice, 28g" },
-    { name: "Tofu",                     grams: 10,   serving: "100g" },
-    { name: "Lentils",                  grams: 9,    serving: "1/2 cup cooked" },
-    { name: "Chickpeas",                grams: 7,    serving: "1/2 cup cooked" },
-    { name: "Black beans",              grams: 8,    serving: "1/2 cup cooked" },
-    { name: "Peanut butter",            grams: 7,    serving: "2 tbsp" },
-    { name: "Almonds",                  grams: 6,    serving: "28g (~23 almonds)" },
-    { name: "Quinoa",                   grams: 4,    serving: "1/2 cup cooked" },
-    { name: "Rice",                     grams: 2,    serving: "1/2 cup cooked" },
-    { name: "Oats",                     grams: 5,    serving: "1/2 cup dry" },
-    { name: "Bread",                    grams: 3,    serving: "1 slice" },
-    { name: "Tahini",                   grams: 3,    serving: "1 tbsp" },
-    { name: "Hummus",                   grams: 4,    serving: "2 tbsp" },
-    { name: "Edamame",                  grams: 9,    serving: "1/2 cup" },
-    { name: "Turkey breast",            grams: 26,   serving: "100g" },
-    { name: "Pork chop",                grams: 27,   serving: "100g" },
+    { name: "Egg",                      grams: 6,    serving: "1 large egg",        cal: 70,  carb: 0.4, fat: 5 },
+    { name: "Egg white",                grams: 4,    serving: "1 egg white",        cal: 17,  carb: 0.2, fat: 0 },
+    { name: "Chicken breast",           grams: 53,   serving: "1 breast, ~200g",    cal: 330, carb: 0,   fat: 7 },
+    { name: "Chicken thigh",            grams: 26,   serving: "1 thigh, ~100g",     cal: 209, carb: 0,   fat: 11 },
+    { name: "Grilled chicken",          grams: 31,   serving: "100g",               cal: 165, carb: 0,   fat: 4 },
+    { name: "Salmon",                   grams: 25,   serving: "100g fillet",        cal: 208, carb: 0,   fat: 13 },
+    { name: "Tuna",                     grams: 25,   serving: "1 can, ~140g",       cal: 128, carb: 0,   fat: 1 },
+    { name: "Shrimp",                   grams: 24,   serving: "100g",               cal: 99,  carb: 0.2, fat: 1 },
+    { name: "Beef steak",               grams: 31,   serving: "100g",               cal: 271, carb: 0,   fat: 19 },
+    { name: "Ground beef",              grams: 26,   serving: "100g cooked",        cal: 250, carb: 0,   fat: 17 },
+    { name: "Lamb chop",                grams: 25,   serving: "100g",               cal: 294, carb: 0,   fat: 21 },
+    { name: "Greek yogurt",             grams: 17,   serving: "170g cup",           cal: 100, carb: 6,   fat: 0.7 },
+    { name: "Yogurt",                   grams: 9,    serving: "170g cup",           cal: 149, carb: 11,  fat: 8 },
+    { name: "Milk",                     grams: 8,    serving: "1 cup, 240ml",       cal: 122, carb: 12,  fat: 5 },
+    { name: "Whey protein scoop",       grams: 24,   serving: "1 scoop",            cal: 120, carb: 3,   fat: 1 },
+    { name: "Protein shake",            grams: 24,   serving: "1 scoop in water/milk", cal: 130, carb: 4, fat: 1.5 },
+    { name: "Cottage cheese",           grams: 14,   serving: "1/2 cup",            cal: 110, carb: 5,   fat: 5 },
+    { name: "Cheddar cheese",           grams: 7,    serving: "1 slice, 28g",       cal: 113, carb: 0.4, fat: 9 },
+    { name: "Tofu",                     grams: 10,   serving: "100g",               cal: 76,  carb: 2,   fat: 5 },
+    { name: "Lentils",                  grams: 9,    serving: "1/2 cup cooked",     cal: 115, carb: 20,  fat: 0.4 },
+    { name: "Chickpeas",                grams: 7,    serving: "1/2 cup cooked",     cal: 134, carb: 22,  fat: 2 },
+    { name: "Black beans",              grams: 8,    serving: "1/2 cup cooked",     cal: 114, carb: 20,  fat: 0.5 },
+    { name: "Peanut butter",            grams: 7,    serving: "2 tbsp",             cal: 188, carb: 7,   fat: 16 },
+    { name: "Almonds",                  grams: 6,    serving: "28g (~23 almonds)",  cal: 164, carb: 6,   fat: 14 },
+    { name: "Quinoa",                   grams: 4,    serving: "1/2 cup cooked",     cal: 111, carb: 20,  fat: 2 },
+    { name: "Rice",                     grams: 2,    serving: "1/2 cup cooked",     cal: 103, carb: 22,  fat: 0.2 },
+    { name: "Oats",                     grams: 5,    serving: "1/2 cup dry",        cal: 150, carb: 27,  fat: 3 },
+    { name: "Bread",                    grams: 3,    serving: "1 slice",            cal: 79,  carb: 14,  fat: 1 },
+    { name: "Tahini",                   grams: 3,    serving: "1 tbsp",             cal: 89,  carb: 3,   fat: 8 },
+    { name: "Hummus",                   grams: 4,    serving: "2 tbsp",             cal: 70,  carb: 5,   fat: 5 },
+    { name: "Edamame",                  grams: 9,    serving: "1/2 cup",            cal: 94,  carb: 7,   fat: 4 },
+    { name: "Turkey breast",            grams: 26,   serving: "100g",               cal: 135, carb: 0,   fat: 1 },
+    { name: "Pork chop",                grams: 27,   serving: "100g",               cal: 231, carb: 0,   fat: 13 },
 
     /* Middle Eastern / Emirati staples */
-    { name: "Shawarma chicken",         grams: 25,   serving: "1 wrap" },
-    { name: "Shawarma beef",            grams: 24,   serving: "1 wrap" },
-    { name: "Labneh",                   grams: 5,    serving: "2 tbsp" },
-    { name: "Halloumi",                 grams: 7,    serving: "1 slice, 30g" },
-    { name: "Foul medames",             grams: 8,    serving: "1 cup" },
-    { name: "Falafel",                  grams: 7,    serving: "4 pieces" },
-    { name: "Kebab",                    grams: 24,   serving: "1 skewer, ~100g" },
-    { name: "Kofta",                    grams: 20,   serving: "2 pieces, ~100g" },
-    { name: "Mahshi",                   grams: 6,    serving: "2 pieces" },
-    { name: "Mutton biryani",           grams: 22,   serving: "1 plate" },
-    { name: "Chicken biryani",          grams: 24,   serving: "1 plate" },
-    { name: "Machboos",                 grams: 26,   serving: "1 plate" },
-    { name: "Manakish (cheese)",        grams: 12,   serving: "1 piece" },
-    { name: "Manakish (zaatar)",        grams: 4,    serving: "1 piece" },
-    { name: "Fattoush",                 grams: 4,    serving: "1 bowl" },
-    { name: "Tabbouleh",                grams: 3,    serving: "1 bowl" },
-    { name: "Khubz (Arabic bread)",     grams: 4,    serving: "1 piece" },
-    { name: "Karak chai",               grams: 2,    serving: "1 cup" },
-    { name: "Dates",                    grams: 1,    serving: "3 dates" },
-    { name: "Camel milk",               grams: 3,    serving: "1 cup, 240ml" },
+    { name: "Shawarma chicken",         grams: 25,   serving: "1 wrap",             cal: 450, carb: 38,  fat: 20 },
+    { name: "Shawarma beef",            grams: 24,   serving: "1 wrap",             cal: 480, carb: 38,  fat: 24 },
+    { name: "Labneh",                   grams: 5,    serving: "2 tbsp",             cal: 50,  carb: 2,   fat: 4 },
+    { name: "Halloumi",                 grams: 7,    serving: "1 slice, 30g",       cal: 110, carb: 1,   fat: 9 },
+    { name: "Foul medames",             grams: 8,    serving: "1 cup",              cal: 180, carb: 30,  fat: 1 },
+    { name: "Falafel",                  grams: 7,    serving: "4 pieces",           cal: 220, carb: 21,  fat: 12 },
+    { name: "Kebab",                    grams: 24,   serving: "1 skewer, ~100g",    cal: 250, carb: 2,   fat: 16 },
+    { name: "Kofta",                    grams: 20,   serving: "2 pieces, ~100g",    cal: 230, carb: 3,   fat: 15 },
+    { name: "Mahshi",                   grams: 6,    serving: "2 pieces",           cal: 140, carb: 18,  fat: 6 },
+    { name: "Mutton biryani",           grams: 22,   serving: "1 plate",            cal: 550, carb: 60,  fat: 22 },
+    { name: "Chicken biryani",          grams: 24,   serving: "1 plate",            cal: 520, carb: 62,  fat: 18 },
+    { name: "Machboos",                 grams: 26,   serving: "1 plate",            cal: 540, carb: 58,  fat: 20 },
+    { name: "Manakish (cheese)",        grams: 12,   serving: "1 piece",            cal: 300, carb: 30,  fat: 14 },
+    { name: "Manakish (zaatar)",        grams: 4,    serving: "1 piece",            cal: 260, carb: 35,  fat: 11 },
+    { name: "Fattoush",                 grams: 4,    serving: "1 bowl",             cal: 150, carb: 14,  fat: 9 },
+    { name: "Tabbouleh",                grams: 3,    serving: "1 bowl",             cal: 120, carb: 15,  fat: 6 },
+    { name: "Khubz (Arabic bread)",     grams: 4,    serving: "1 piece",            cal: 120, carb: 24,  fat: 1 },
+    { name: "Karak chai",               grams: 2,    serving: "1 cup",              cal: 90,  carb: 14,  fat: 3 },
+    { name: "Dates",                    grams: 1,    serving: "3 dates",            cal: 70,  carb: 18,  fat: 0 },
+    { name: "Camel milk",               grams: 3,    serving: "1 cup, 240ml",       cal: 107, carb: 11,  fat: 5 },
 
     /* More everyday foods */
-    { name: "Paneer",                   grams: 14,   serving: "100g" },
-    { name: "Dal (lentil curry)",       grams: 9,    serving: "1 cup" },
-    { name: "Pasta",                    grams: 8,    serving: "1 cup cooked" },
-    { name: "Whole wheat bread",        grams: 4,    serving: "1 slice" },
-    { name: "Pita bread",               grams: 5,    serving: "1 piece" },
-    { name: "Mozzarella",               grams: 7,    serving: "1 slice, 28g" },
-    { name: "Feta cheese",              grams: 4,    serving: "28g" },
-    { name: "Walnuts",                  grams: 4,    serving: "28g (~14 halves)" },
-    { name: "Cashews",                  grams: 5,    serving: "28g (~18 cashews)" },
-    { name: "Pistachios",               grams: 6,    serving: "28g (~49 kernels)" },
-    { name: "Chia seeds",               grams: 5,    serving: "2 tbsp" },
-    { name: "Pumpkin seeds",            grams: 5,    serving: "2 tbsp" },
-    { name: "Avocado",                  grams: 2,    serving: "1/2 avocado" },
-    { name: "Banana",                   grams: 1,    serving: "1 medium" },
-    { name: "Apple",                    grams: 0.5,  serving: "1 medium" },
-    { name: "Sweet potato",             grams: 2,    serving: "1 medium" },
-    { name: "Broccoli",                 grams: 3,    serving: "1 cup cooked" },
-    { name: "Spinach",                  grams: 3,    serving: "1 cup cooked" },
-    { name: "Protein bar",              grams: 20,   serving: "1 bar" },
-    { name: "Boiled egg",               grams: 6,    serving: "1 large egg" },
-    { name: "Omelette",                 grams: 12,   serving: "2 eggs" },
-    { name: "Bacon",                    grams: 6,    serving: "2 strips" },
-    { name: "Sausage",                  grams: 12,   serving: "2 links" },
-    { name: "Crab",                     grams: 20,   serving: "100g" },
-    { name: "Mussels",                  grams: 18,   serving: "100g" },
-    { name: "Duck breast",              grams: 27,   serving: "100g" },
-    { name: "Soy milk",                 grams: 7,    serving: "1 cup, 240ml" },
-    { name: "Tempeh",                   grams: 19,   serving: "100g" },
-    { name: "Seitan",                   grams: 25,   serving: "100g" },
+    { name: "Paneer",                   grams: 14,   serving: "100g",               cal: 265, carb: 4,   fat: 20 },
+    { name: "Dal (lentil curry)",       grams: 9,    serving: "1 cup",              cal: 198, carb: 30,  fat: 5 },
+    { name: "Pasta",                    grams: 8,    serving: "1 cup cooked",       cal: 220, carb: 43,  fat: 1 },
+    { name: "Whole wheat bread",        grams: 4,    serving: "1 slice",            cal: 81,  carb: 14,  fat: 1 },
+    { name: "Pita bread",               grams: 5,    serving: "1 piece",            cal: 165, carb: 33,  fat: 1 },
+    { name: "Mozzarella",               grams: 7,    serving: "1 slice, 28g",       cal: 85,  carb: 1,   fat: 6 },
+    { name: "Feta cheese",              grams: 4,    serving: "28g",                cal: 75,  carb: 1,   fat: 6 },
+    { name: "Walnuts",                  grams: 4,    serving: "28g (~14 halves)",   cal: 185, carb: 4,   fat: 18 },
+    { name: "Cashews",                  grams: 5,    serving: "28g (~18 cashews)",  cal: 157, carb: 9,   fat: 12 },
+    { name: "Pistachios",               grams: 6,    serving: "28g (~49 kernels)",  cal: 159, carb: 8,   fat: 13 },
+    { name: "Chia seeds",               grams: 5,    serving: "2 tbsp",             cal: 138, carb: 12,  fat: 9 },
+    { name: "Pumpkin seeds",            grams: 5,    serving: "2 tbsp",             cal: 90,  carb: 2,   fat: 8 },
+    { name: "Avocado",                  grams: 2,    serving: "1/2 avocado",        cal: 120, carb: 6,   fat: 11 },
+    { name: "Banana",                   grams: 1,    serving: "1 medium",           cal: 105, carb: 27,  fat: 0.4 },
+    { name: "Apple",                    grams: 0.5,  serving: "1 medium",           cal: 95,  carb: 25,  fat: 0.3 },
+    { name: "Sweet potato",             grams: 2,    serving: "1 medium",           cal: 112, carb: 26,  fat: 0.1 },
+    { name: "Broccoli",                 grams: 3,    serving: "1 cup cooked",       cal: 55,  carb: 11,  fat: 0.6 },
+    { name: "Spinach",                  grams: 3,    serving: "1 cup cooked",       cal: 41,  carb: 7,   fat: 0.5 },
+    { name: "Protein bar",              grams: 20,   serving: "1 bar",              cal: 200, carb: 20,  fat: 7 },
+    { name: "Boiled egg",               grams: 6,    serving: "1 large egg",        cal: 70,  carb: 0.4, fat: 5 },
+    { name: "Omelette",                 grams: 12,   serving: "2 eggs",             cal: 154, carb: 1,   fat: 11 },
+    { name: "Bacon",                    grams: 6,    serving: "2 strips",           cal: 90,  carb: 0.3, fat: 7 },
+    { name: "Sausage",                  grams: 12,   serving: "2 links",            cal: 170, carb: 1,   fat: 14 },
+    { name: "Crab",                     grams: 20,   serving: "100g",               cal: 97,  carb: 0,   fat: 1.5 },
+    { name: "Mussels",                  grams: 18,   serving: "100g",               cal: 86,  carb: 4,   fat: 2 },
+    { name: "Duck breast",              grams: 27,   serving: "100g",               cal: 201, carb: 0,   fat: 11 },
+    { name: "Soy milk",                 grams: 7,    serving: "1 cup, 240ml",       cal: 80,  carb: 4,   fat: 4 },
+    { name: "Tempeh",                   grams: 19,   serving: "100g",               cal: 192, carb: 8,   fat: 11 },
+    { name: "Seitan",                   grams: 25,   serving: "100g",               cal: 120, carb: 4,   fat: 2 },
   ];
 
   function lookupFood(query){
@@ -890,6 +927,21 @@
       sum + slot.foods.reduce((s,f) => s + f.grams, 0), 0);
   }
 
+  function totalNutrition(){
+    let cal = 0, carb = 0, fat = 0, any = false;
+    STATE.slots.forEach(slot => {
+      slot.foods.forEach(food => {
+        if(food.cal !== undefined){
+          any = true;
+          cal += food.cal;
+          carb += food.carb;
+          fat += food.fat;
+        }
+      });
+    });
+    return { cal: Math.round(cal*10)/10, carb: Math.round(carb*10)/10, fat: Math.round(fat*10)/10, any };
+  }
+
   function render(){
     document.getElementById("todayLabel").textContent = fmtDate();
     document.getElementById("dayKeyLabel").textContent = STORAGE_KEY;
@@ -918,6 +970,17 @@
     fill.classList.remove("warn","over");
     if(eaten > TARGET) fill.classList.add("over");
     else if(eaten >= TARGET * 0.85) fill.classList.add("warn");
+
+    const nutrition = totalNutrition();
+    const nutritionEl = document.getElementById("nutritionTotals");
+    if(nutrition.any){
+      nutritionEl.style.display = "";
+      document.getElementById("calTotal").textContent = nutrition.cal;
+      document.getElementById("carbTotal").textContent = nutrition.carb + "g";
+      document.getElementById("fatTotal").textContent = nutrition.fat + "g";
+    } else {
+      nutritionEl.style.display = "none";
+    }
 
     renderSlots();
     renderStatsStrip();
@@ -1001,6 +1064,19 @@
     }
   }
 
+  function buildFoodEntry(name, baseGrams, qty, gramsInput){
+    const totalGrams = Math.round(baseGrams * qty * 10) / 10;
+    const finalName = (qty !== 1) ? `${name} ×${qty}` : name;
+    const entry = { name: finalName, grams: totalGrams };
+
+    if(gramsInput && gramsInput.dataset.autofilled === "1" && gramsInput.dataset.cal !== undefined){
+      entry.cal = Math.round(parseFloat(gramsInput.dataset.cal) * qty * 10) / 10;
+      entry.carb = Math.round(parseFloat(gramsInput.dataset.carb) * qty * 10) / 10;
+      entry.fat = Math.round(parseFloat(gramsInput.dataset.fat) * qty * 10) / 10;
+    }
+    return entry;
+  }
+
   function renderSlots(){
     const container = document.getElementById("slotsContainer");
     container.innerHTML = "";
@@ -1027,10 +1103,14 @@
           line.className = "food-line";
           line.dataset.slot = idx;
           line.dataset.food = fIdx;
+          const hasNutrition = food.cal !== undefined;
           line.innerHTML = `
-            <span class="fname fname-clickable" data-slot="${idx}" data-food="${fIdx}" title="Click to edit">${escapeHtml(food.name)}</span>
-            <span class="fgrams">${food.grams}g</span>
-            <button aria-label="Remove ${escapeHtml(food.name)}" data-slot="${idx}" data-food="${fIdx}">&times;</button>
+            <div class="fline-main">
+              <span class="fname fname-clickable" data-slot="${idx}" data-food="${fIdx}" title="Click to edit">${escapeHtml(food.name)}</span>
+              <span class="fgrams">${food.grams}g</span>
+              <button aria-label="Remove ${escapeHtml(food.name)}" data-slot="${idx}" data-food="${fIdx}">&times;</button>
+            </div>
+            ${hasNutrition ? `<div class="fline-nutrition">${food.cal} cal · ${food.carb}g carb · ${food.fat}g fat</div>` : ""}
           `;
           div.appendChild(line);
         });
@@ -1083,11 +1163,8 @@
 
         if(!name || isNaN(baseGrams) || baseGrams < 0) return;
 
-        const totalGrams = Math.round(baseGrams * qty * 10) / 10;
-        const finalName = (qtyInput && qty !== 1) ? `${name} ×${qty}` : name;
-
         const s = parseInt(btn.dataset.slot,10);
-        STATE.slots[s].foods.push({ name: finalName, grams: totalGrams });
+        STATE.slots[s].foods.push(buildFoodEntry(name, baseGrams, qty, gramsInput));
         nameInput.value = "";
         gramsInput.value = "";
         if(qtyInput) qtyInput.value = "1";
@@ -1128,10 +1205,16 @@
       gramsInput.value = match.grams;
       gramsInput.dataset.autofilled = "1";
       gramsInput.placeholder = match.serving;
+      gramsInput.dataset.cal = match.cal;
+      gramsInput.dataset.carb = match.carb;
+      gramsInput.dataset.fat = match.fat;
     } else if(gramsInput.dataset.autofilled === "1"){
       gramsInput.value = "";
       gramsInput.dataset.autofilled = "";
       gramsInput.placeholder = "g protein";
+      delete gramsInput.dataset.cal;
+      delete gramsInput.dataset.carb;
+      delete gramsInput.dataset.fat;
     }
   }
 
@@ -1222,12 +1305,17 @@
 
   document.getElementById("exportCsvBtn").addEventListener("click", () => {
     const days = collectAllDaysSorted();
-    const rows = [["Date","Slot","Food","Grams"]];
+    const rows = [["Date","Slot","Food","Protein (g)","Calories","Carbs (g)","Fat (g)"]];
     days.forEach(({date, data}) => {
       data.slots.forEach(slot => {
         if(slot.foods.length === 0) return;
         slot.foods.forEach(food => {
-          rows.push([date, slot.name, food.name, food.grams]);
+          rows.push([
+            date, slot.name, food.name, food.grams,
+            food.cal !== undefined ? food.cal : "",
+            food.carb !== undefined ? food.carb : "",
+            food.fat !== undefined ? food.fat : ""
+          ]);
         });
       });
     });
@@ -1277,6 +1365,22 @@
     if(!data || !data.slots) return 0;
     return data.slots.reduce((sum, slot) =>
       sum + slot.foods.reduce((s,f) => s + f.grams, 0), 0);
+  }
+
+  function dayNutrition(data){
+    let cal = 0, carb = 0, fat = 0, any = false;
+    if(!data || !data.slots) return { cal: 0, carb: 0, fat: 0, any: false };
+    data.slots.forEach(slot => {
+      slot.foods.forEach(food => {
+        if(food.cal !== undefined){
+          any = true;
+          cal += food.cal;
+          carb += food.carb;
+          fat += food.fat;
+        }
+      });
+    });
+    return { cal: Math.round(cal*10)/10, carb: Math.round(carb*10)/10, fat: Math.round(fat*10)/10, any };
   }
 
   function levelForTotal(total){
@@ -1370,6 +1474,15 @@
       <span class="dd-totals">${total}g / ${TARGET}g</span>
     </div>`;
 
+    const dayNutri = dayNutrition(data);
+    if(dayNutri.any){
+      html += `<div class="nutrition-totals" style="justify-content:flex-start;margin-top:0;border-top:none;padding-top:0;margin-bottom:10px;">
+        <span><strong>${dayNutri.cal}</strong> cal</span>
+        <span><strong>${dayNutri.carb}g</strong> carb</span>
+        <span><strong>${dayNutri.fat}g</strong> fat</span>
+      </div>`;
+    }
+
     data.slots.forEach((slot, idx) => {
       html += `<div class="dd-slot">
         <div class="dd-slot-name">${escapeHtml(slot.name)}</div>`;
@@ -1378,11 +1491,15 @@
         html += `<div class="dd-empty" style="text-align:left;padding:2px 0 6px;">No food logged.</div>`;
       } else {
         slot.foods.forEach((food, fIdx) => {
+          const hasNutrition = food.cal !== undefined;
           html += `<div class="dd-food" data-slot="${idx}" data-food="${fIdx}">
-            <span class="n fname-clickable" data-slot="${idx}" data-food="${fIdx}" title="Click to edit">${escapeHtml(food.name)}</span>
-            <span class="g">${food.grams}g
-              <button type="button" class="dd-remove" data-slot="${idx}" data-food="${fIdx}" aria-label="Remove ${escapeHtml(food.name)}">&times;</button>
-            </span>
+            <div class="dd-food-main">
+              <span class="n fname-clickable" data-slot="${idx}" data-food="${fIdx}" title="Click to edit">${escapeHtml(food.name)}</span>
+              <span class="g">${food.grams}g
+                <button type="button" class="dd-remove" data-slot="${idx}" data-food="${fIdx}" aria-label="Remove ${escapeHtml(food.name)}">&times;</button>
+              </span>
+            </div>
+            ${hasNutrition ? `<div class="dd-food-nutrition">${food.cal} cal · ${food.carb}g carb · ${food.fat}g fat</div>` : ""}
           </div>`;
         });
       }
@@ -1432,12 +1549,9 @@
         const qty = qtyInput ? (parseFloat(qtyInput.value) || 1) : 1;
         if(!name || isNaN(baseGrams) || baseGrams < 0) return;
 
-        const totalGrams = Math.round(baseGrams * qty * 10) / 10;
-        const finalName = (qtyInput && qty !== 1) ? `${name} ×${qty}` : name;
-
         const s = parseInt(btn.dataset.slot, 10);
         const d2 = getOrCreateDayData(dayKeyStr);
-        d2.slots[s].foods.push({ name: finalName, grams: totalGrams });
+        d2.slots[s].foods.push(buildFoodEntry(name, baseGrams, qty, gramsInput));
         saveDayData(dayKeyStr, d2);
         if(isToday){ STATE = d2; render(); }
         renderDayDetail(dayKeyStr);

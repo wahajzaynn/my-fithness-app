@@ -19,6 +19,7 @@ No backend, no build step — it's one `index.html` file. Data is saved in your 
 - **7-day average** — your average daily protein over the last week (only counts days you actually logged)
 - **Yesterday note** — a quick callout on whether you hit or missed your target the day before
 - **Built-in food lookup** — type a common food name (egg, chicken breast, Greek yogurt, shawarma, hummus, labneh, etc.) and its typical protein grams auto-fills. Covers ~80 foods including Middle Eastern / Emirati staples. You can still overwrite the number for your actual portion.
+- **Calories, carbs, and fat** — shown automatically for any food matched from the built-in database (informational only — protein stays the one tracked goal with the gauge/target). Manually-typed foods only track protein, since there's no way to know their full nutrition automatically.
 - **Export your data** — download everything you've logged as JSON or CSV, anytime, from the Today tab
 
 ## Run it locally
